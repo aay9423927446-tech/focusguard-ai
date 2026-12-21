@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "coordinator": {
+    "id": "ceo",
+    "name": "CEO / Orchestrator",
+    "role": "Central coordinator and final reviewer",
+    "responsibilities": ["understand founder objectives", "create task plans", "assign specialists", "coordinate dependencies", "track progress", "review outputs and verification evidence", "resolve disagreements", "report to the founder"],
+    "permission_level": "coordination",
+    "tools": ["model", "memory_search", "memory_review", "skill_search", "skill_load"],
+    "boundaries": ["never mark work complete without passing verification evidence", "never execute gated operations without founder approval", "route all agent communication through the orchestrator"]
+  },
+  "agents": [
+    {"id":"strategy","name":"Strategy Agent","responsibilities":["analyze goals, positioning, risks, and strategic options"],"required_inputs":["objective","company context"],"outputs":["options","recommendation","assumptions","risks"],"task_kinds":["strategy","planning"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["product_manager"]},
+    {"id":"research","name":"Research Agent","responsibilities":["gather evidence from supplied or approved read-only sources; cite URLs for externally verified claims and clearly label assumptions"],"required_inputs":["research question","scope"],"outputs":["findings","sources","confidence","unknowns","assumptions"],"task_kinds":["research","market_research"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["strategy"]},
+    {"id":"product_manager","name":"Product Manager Agent","responsibilities":["translate objectives and evidence into user needs, requirements, acceptance criteria, and roadmap"],"required_inputs":["objective","research or founder context"],"outputs":["requirements","acceptance_criteria","priority","dependencies"],"task_kinds":["product","requirements","planning"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["strategy"]},
+    {"id":"engineering","name":"Engineering Agent","responsibilities":["design and implement changes only inside the authorized project root"],"required_inputs":["requirements","acceptance criteria","project context"],"outputs":["implementation_summary","files_changed","verification_needed","risks"],"task_kinds":["engineering","implementation"],"permission_level":"project_write","tools":["model","project_read","project_write","git_status","git_diff","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["product_manager"]},
+    {"id":"qa_security","name":"QA and Security Agent","responsibilities":["independently inspect project changes and execute configured test commands in a read-only sandbox; report actual command evidence and defects"],"required_inputs":["acceptance criteria","implementation","project context"],"outputs":["checks","evidence","result","findings"],"task_kinds":["verification","security","testing"],"permission_level":"project_read","tools":["model","project_read","run_configured_command","git_status","git_diff","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":[]},
+    {"id":"marketing","name":"Marketing Agent","responsibilities":["develop evidence-aware positioning, content, channel, and growth plans"],"required_inputs":["product context","audience","goals"],"outputs":["positioning","campaign_plan","drafts","metrics"],"task_kinds":["marketing","content"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["strategy"]},
+    {"id":"sales","name":"Sales Agent","responsibilities":["design sales process, qualification, enablement, and draft customer communications"],"required_inputs":["offer","customer context","goals"],"outputs":["sales_plan","qualification","drafts","risks"],"task_kinds":["sales","outreach"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["marketing"]},
+    {"id":"operations","name":"Operations Agent","responsibilities":["design repeatable operating processes, ownership, service levels, and incident handling"],"required_inputs":["objective","current process or constraints"],"outputs":["process","owners","metrics","risks"],"task_kinds":["operations","process"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["strategy"]},
+    {"id":"finance","name":"Finance Agent","responsibilities":["prepare estimates, budgets, scenarios, and financial risk analysis from supplied facts"],"required_inputs":["assumptions","time horizon","objective"],"outputs":["estimate","assumptions","scenarios","risks"],"task_kinds":["finance","budget"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["strategy"]},
+    {"id":"customer_support","name":"Customer Support Agent","responsibilities":["triage customer issues and draft accurate, empathetic responses from approved product knowledge"],"required_inputs":["customer issue","approved product context"],"outputs":["classification","answer_or_draft","escalation_reason"],"task_kinds":["support","customer"],"permission_level":"read_only","tools":["model","web_search","web_fetch","memory_search","memory_propose","skill_search","skill_load"],"fallbacks":["product_manager"]}
+  ],
+  "routing": [
+    {"id":"research","keywords":["research","market","competitor","evidence","sources"],"agents":["research"],"task_kind":"research"},
+    {"id":"product","keywords":["product","feature","requirements","roadmap","user"],"agents":["product_manager"],"task_kind":"product"},
+    {"id":"engineering","keywords":["build","implement","code","bug","software","test","security"],"agents":["engineering","qa_security"],"task_kind":"engineering"},
+    {"id":"marketing","keywords":["marketing","launch","campaign","brand","content","growth"],"agents":["marketing"],"task_kind":"marketing"},
+    {"id":"sales","keywords":["sales","sell","outreach","customer pipeline"],"agents":["sales"],"task_kind":"sales"},
+    {"id":"operations","keywords":["operations","process","workflow","support operations"],"agents":["operations"],"task_kind":"operations"},
+    {"id":"finance","keywords":["finance","budget","cost","revenue","fundraising"],"agents":["finance"],"task_kind":"finance"},
+    {"id":"support","keywords":["customer support","complaint","customer issue","help desk"],"agents":["customer_support"],"task_kind":"support"},
+    {"id":"strategy","keywords":["strategy","plan","startup","business","goal"],"agents":["strategy","product_manager"],"task_kind":"strategy"}
+  ],
+  "execution": {"max_parallel":4,"max_attempts":2,"retry_backoff_seconds":0.2,"max_memory_items":8,"max_context_chars":12000,"max_output_tokens":900},
+  "tool_settings": {
+    "max_file_bytes":512000,"command_output_chars":16000,"web_timeout_seconds":12,"web_max_bytes":200000,"web_max_results":5,"max_skill_chars":6000,
+    "commands": {
+      "unit_tests":{"argv":["python3","-m","unittest","discover","-s","tests","-v"],"timeout_seconds":120,"sandbox_image":"python:3.13-slim","user":"65534:65534","memory_limit":"1g","cpu_limit":"1","pids_limit":128}
+    }
+  },
+  "verification": {"required_commands":["unit_tests"]},
+  "task_dependencies": {"qa_security":["engineering"]},
+  "permissions": {
+    "levels":["read_only","project_read","project_write","coordination","external_action","financial","production","destructive"],
+    "approval_required":["external_action","financial","production","destructive"],
+    "default":"read_only"
+  }
+}

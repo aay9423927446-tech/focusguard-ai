@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+data/
+.DS_Store
+
+# Local credentials and secret-bearing configuration
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Local databases, caches, and generated environments
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
